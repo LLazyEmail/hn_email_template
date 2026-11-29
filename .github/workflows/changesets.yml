@@ -56,10 +56,11 @@ jobs:
           set -euo pipefail
           # Pick any published package tag as the ref. changeset publish is
           # version-aware and only ships packages that are not yet on npm.
-          ref="$(echo "$PUBLISHED" | jq -r '.[0] | \"\(.name)@\(.version)\"')"
-          if [ -z "$ref" ] || [ "$ref" = "null@null" ]; then
+          name=$(echo "$PUBLISHED" | jq -r '.[0].name')
+          version=$(echo "$PUBLISHED" | jq -r '.[0].version')
+          if [ -z "$name" ] || [ "$name" = "null" ]; then
             echo "Nothing was tagged; skipping npm publish."
             exit 0
           fi
-          gh workflow run npm-publish.yml --ref "$ref"
-          echo "Dispatched npm-publish.yml for $ref" >> "$GITHUB_STEP_SUMMARY"
+          gh workflow run npm-publish.yml --ref "${name}@${version}"
+          echo "Dispatched npm-publish.yml for ${name}@${version}" >> "$GITHUB_STEP_SUMMARY"
