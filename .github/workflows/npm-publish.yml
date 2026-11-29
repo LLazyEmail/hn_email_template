@@ -50,6 +50,11 @@ jobs:
             echo "::endgroup::"
           done
 
+      # Changesets v3 dropped --provenance. Trusted publishing (id-token: write)
+      # generates provenance automatically. NPM_CONFIG_PROVENANCE keeps the
+      # request explicit if the registry falls back to token auth.
       - name: Publish to npm
         if: ${{ github.event_name == 'release' || inputs.dry_run != true }}
-        run: npx changeset publish --provenance --no-git-checks
+        env:
+          NPM_CONFIG_PROVENANCE: true
+        run: npx changeset publish --no-git-checks
