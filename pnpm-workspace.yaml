@@ -1,0 +1,6 @@
+# Used by Changesets (@manypkg) to discover publishable packages.
+# Intentionally NOT an npm workspaces field: the sub-modules keep their own
+# package-lock.json and CI runs `npm ci` inside each one. An npm workspaces
+# field makes npm ignore those lockfiles and fails the Node.js CI job.
+packages:
+  - "sub-modules/*"

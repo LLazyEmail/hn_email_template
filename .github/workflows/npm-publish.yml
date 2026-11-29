@@ -1,0 +1,55 @@
+# Publish changed packages to npm when a GitHub Release is published,
+# or when changesets.yml dispatches this workflow for a new tag.
+
+name: Publish to npm
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Pack only (do not publish)'
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Build, test, and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org/
+          cache: npm
+
+      - name: Install workspace tooling
+        run: npm install --ignore-scripts
+
+      - name: Build and test sub-modules
+        run: |
+          set -euo pipefail
+          for dir in sub-modules/*; do
+            [ -f "$dir/package.json" ] || continue
+            echo "::group::$dir"
+            (cd "$dir" && npm ci && npm run build && npm test)
+            echo "::endgroup::"
+          done
+
+      - name: Publish to npm
+        if: ${{ github.event_name == 'release' || inputs.dry_run != true }}
+        run: npx changeset publish --provenance --no-git-checks
