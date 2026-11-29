@@ -9,9 +9,9 @@
     "release": "changeset publish"
   },
   "devDependencies": {
-    "@changesets/cli": "^2.29.0"
+    "@changesets/cli": "^3.0.3"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.11"
   }
 }
