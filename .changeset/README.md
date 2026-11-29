@@ -17,7 +17,7 @@ Package discovery is via `pnpm-workspace.yaml` only. The root `package.json` del
 1. Add a fragment: `npx changeset` (or the **Add changeset** GitHub Action). Renovate and Dependabot dependency PRs get a patch fragment automatically from `add-bot-changeset.yml`.
 2. On push to `main`, `changesets.yml` opens a **Version packages** PR while fragments are pending.
 3. When that PR merges (no fragments left), the same workflow runs `changeset git-tag`, pushes tags, creates the GitHub Release from each `CHANGELOG.md`, and dispatches `npm-publish.yml`.
-4. `npm-publish.yml` runs `changeset publish` through npm trusted publishing (OIDC), so no `NPM_TOKEN` secret is needed. Changesets v3 dropped the `--provenance` flag; trusted publishing attaches provenance on its own. Releases created by `GITHUB_TOKEN` do not fire `release: published`, which is why the workflow is dispatched explicitly.
+4. `npm-publish.yml` runs `changeset publish --no-git-tag` through npm trusted publishing (OIDC), so no `NPM_TOKEN` secret is needed. Changesets v3 dropped `--provenance` and `--no-git-checks`; provenance is attached by trusted publishing, and `NPM_CONFIG_GIT_CHECKS=false` replaces the old git-checks flag. Tags are created earlier by `changeset git-tag`, so publish skips them. Releases created by `GITHUB_TOKEN` do not fire `release: published`, which is why the workflow is dispatched explicitly.
 
 ## Trusted publishing
 
