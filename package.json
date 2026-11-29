@@ -3,9 +3,6 @@
   "private": true,
   "description": "HackerNoon email template monorepo. Versioning and publishing are driven by Changesets.",
   "license": "MIT",
-  "workspaces": [
-    "sub-modules/*"
-  ],
   "scripts": {
     "changeset": "changeset",
     "version-packages": "changeset version",
