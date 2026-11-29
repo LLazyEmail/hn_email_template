@@ -8,13 +8,12 @@ concurrency:
   group: changesets
   cancel-in-progress: false
 
-# Publishing itself happens in npm-publish.yml: npm trusted publishing (OIDC)
-# is bound to that workflow file, so this job only versions, tags, creates the
-# GitHub Release, and dispatches npm-publish.yml for the new tag.
+# Publishing itself happens in npm-publish.yml, which is triggered by
+# workflow_run on a successful run of this workflow. npm trusted publishing
+# (OIDC) is bound to that workflow file.
 permissions:
   contents: write
   pull-requests: write
-  actions: write
 
 jobs:
   version:
@@ -44,23 +43,3 @@ jobs:
           pr-title: Version packages
           commit-message: Version packages
           create-github-releases: true
-
-      # Releases created with GITHUB_TOKEN do not trigger `release: published`,
-      # but workflow_dispatch is allowed, so hand the tag to npm-publish.yml.
-      - name: Publish the new tag to npm (npm-publish.yml)
-        if: steps.changesets.outputs.published == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PUBLISHED: ${{ steps.changesets.outputs.published-packages }}
-        run: |
-          set -euo pipefail
-          # Pick any published package tag as the ref. changeset publish is
-          # version-aware and only ships packages that are not yet on npm.
-          name=$(echo "$PUBLISHED" | jq -r '.[0].name')
-          version=$(echo "$PUBLISHED" | jq -r '.[0].version')
-          if [ -z "$name" ] || [ "$name" = "null" ]; then
-            echo "Nothing was tagged; skipping npm publish."
-            exit 0
-          fi
-          gh workflow run npm-publish.yml --ref "${name}@${version}"
-          echo "Dispatched npm-publish.yml for ${name}@${version}" >> "$GITHUB_STEP_SUMMARY"

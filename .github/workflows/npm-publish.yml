@@ -1,9 +1,15 @@
-# Publish changed packages to npm when a GitHub Release is published,
-# or when changesets.yml dispatches this workflow for a new tag.
+# Publish changed packages to npm.
+# Automatic trigger is a successful Version packages run (workflow_run).
+# Releases created with GITHUB_TOKEN do not fire `release: published`, and
+# changesets/action only sets published=true when it creates new tags, so a
+# failed publish was never retried. workflow_run follows every version run.
 
 name: Publish to npm
 
 on:
+  workflow_run:
+    workflows: ["Version packages"]
+    types: [completed]
   release:
     types: [published]
   workflow_dispatch:
@@ -21,6 +27,7 @@ concurrency:
 jobs:
   publish:
     name: Build, test, and publish
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -30,12 +37,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
 
       # No cache: npm: no root package-lock.json. Sub-module installs use npm ci.
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org/
+
+      # Changesets v3 sees pnpm-workspace.yaml and publishes via pnpm.
+      # Sub-modules still install and test with npm.
+      - name: Install pnpm
+        run: npm install -g pnpm@10
 
       - name: Install workspace tooling
         run: npm install --ignore-scripts
@@ -57,7 +70,7 @@ jobs:
       #   tree, and this job is not always on the version commit.
       # - --no-git-tag: changesets.yml already created the package tags.
       - name: Publish to npm
-        if: ${{ github.event_name == 'release' || inputs.dry_run != true }}
+        if: ${{ github.event_name == 'workflow_run' || github.event_name == 'release' || inputs.dry_run != true }}
         env:
           NPM_CONFIG_PROVENANCE: true
           NPM_CONFIG_GIT_CHECKS: false
