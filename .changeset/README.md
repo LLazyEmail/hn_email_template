@@ -10,6 +10,8 @@ Published packages (independent versions):
 
 Private packages (`Work/`, `scripts/`, `archive/`) are not in the workspace and are not versioned or published.
 
+Package discovery is via `pnpm-workspace.yaml` only. The root `package.json` deliberately has no `workspaces` field, so each sub-module keeps its own `package-lock.json` and `npm ci` still works in CI.
+
 ## Flow
 
 1. Add a fragment: `npx changeset` (or the **Add changeset** GitHub Action). Renovate and Dependabot dependency PRs get a patch fragment automatically from `add-bot-changeset.yml`.
