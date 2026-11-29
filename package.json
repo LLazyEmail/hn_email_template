@@ -1,0 +1,20 @@
+{
+  "name": "hn-email-template",
+  "private": true,
+  "description": "HackerNoon email template monorepo. Versioning and publishing are driven by Changesets.",
+  "license": "MIT",
+  "workspaces": [
+    "sub-modules/*"
+  ],
+  "scripts": {
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "changeset publish"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^2.29.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
