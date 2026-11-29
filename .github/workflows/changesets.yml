@@ -26,11 +26,12 @@ jobs:
         with:
           fetch-depth: 0
 
+      # No cache: npm: there is no root package-lock.json (sub-modules keep
+      # their own). setup-node fails hard when cache is set and no lockfile exists.
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org/
-          cache: npm
 
       - run: npm install --ignore-scripts
 
@@ -55,7 +56,7 @@ jobs:
           set -euo pipefail
           # Pick any published package tag as the ref. changeset publish is
           # version-aware and only ships packages that are not yet on npm.
-          ref="$(echo "$PUBLISHED" | jq -r '.[0] | "\(.name)@\(.version)"')"
+          ref="$(echo "$PUBLISHED" | jq -r '.[0] | \"\(.name)@\(.version)\"')"
           if [ -z "$ref" ] || [ "$ref" = "null@null" ]; then
             echo "Nothing was tagged; skipping npm publish."
             exit 0
