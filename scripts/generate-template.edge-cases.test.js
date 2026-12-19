@@ -170,7 +170,7 @@ describe('imageGridHtml', () => {
   });
 
   test('escapes src and link attribute values', () => {
-    const html = imageGridHtml([{ image1: { src: 'a" onerror="x', link: 'javascript:alert(1)"x' } }]);
+    const html = imageGridHtml([{ image1: { src: 'a" onerror="x', link: '" onclick="x' } }]);
     assert.ok(html.includes('src="a&quot; onerror=&quot;x"'));
     assert.ok(!html.includes('onerror="x"'));
   });
