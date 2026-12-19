@@ -29,7 +29,7 @@ const runCli = (args, cwd) =>
   spawnSync(process.execPath, [cli, ...args], { cwd, encoding: 'utf8', timeout: 20000 });
 
 const count = (html, re) => (html.match(re) || []).length;
-const img = (n, extra = {}) => ({ [`image${n}`]: { src: `https://example.com/${n}.png`, ...extra } });
+const img = (index, extra = {}) => ({ [`image${index}`]: { src: `https://example.com/${index}.png`, ...extra } });
 
 describe('renderHn: title / preview escaping', () => {
   const data = { title: '<b>T</b> & "q"', preview: "<i>P</i> & 'x'" };
@@ -232,26 +232,26 @@ describe('hn-parts slots', () => {
 
 describe('CLI', () => {
   test('--help prints usage and exits 0', () => {
-    const r = runCli(['--help'], tmpDir());
-    assert.equal(r.status, 0);
-    assert.match(r.stdout, /Usage:/);
-    assert.match(r.stdout, /--template/);
+    const result = runCli(['--help'], tmpDir());
+    assert.equal(result.status, 0);
+    assert.match(result.stdout, /Usage:/);
+    assert.match(result.stdout, /--template/);
   });
 
   test('default data renders content2 into generated/hn.html relative to CWD', () => {
     const dir = tmpDir();
-    const r = runCli([], dir);
-    assert.equal(r.status, 0, r.stderr);
+    const result = runCli([], dir);
+    assert.equal(result.status, 0, result.stderr);
     const out = fs.readFileSync(path.join(dir, 'generated', 'hn.html'), 'utf8');
     assert.ok(out.includes('class="hnAds"'));
-    assert.match(r.stdout, /\[generate-template\] generated:/);
+    assert.match(result.stdout, /\[generate-template\] generated:/);
   });
 
   test('space-separated flags and JSON data (uppercase extension)', () => {
     const dir = tmpDir();
     const data = writeJson(dir, 'd.JSON', { title: 'JSON title', preview: 'p' });
-    const r = runCli(['--data', data, '--out', 'spaced.html'], dir);
-    assert.equal(r.status, 0, r.stderr);
+    const result = runCli(['--data', data, '--out', 'spaced.html'], dir);
+    assert.equal(result.status, 0, result.stderr);
     assert.ok(fs.readFileSync(path.join(dir, 'spaced.html'), 'utf8').includes('<title>JSON title</title>'));
   });
 
@@ -259,8 +259,8 @@ describe('CLI', () => {
     const dir = tmpDir();
     const data = writeJson(dir, 'd.json', { title: 'T' });
     fs.writeFileSync(path.join(dir, 'c.html'), '<p>CONTENT-FILE</p>');
-    const r = runCli([`--data=${data}`, '--content=c.html', '--out=o.html'], dir);
-    assert.equal(r.status, 0, r.stderr);
+    const result = runCli([`--data=${data}`, '--content=c.html', '--out=o.html'], dir);
+    assert.equal(result.status, 0, result.stderr);
     const out = fs.readFileSync(path.join(dir, 'o.html'), 'utf8');
     assert.ok(out.includes('<p>CONTENT-FILE</p>'));
     assert.ok(!out.includes('<h1'));
@@ -269,15 +269,15 @@ describe('CLI', () => {
   test('creates missing output directories', () => {
     const dir = tmpDir();
     const data = writeJson(dir, 'd.json', { title: 'T' });
-    const r = runCli([`--data=${data}`, '--out=a/b/c/o.html'], dir);
-    assert.equal(r.status, 0, r.stderr);
+    const result = runCli([`--data=${data}`, '--out=a/b/c/o.html'], dir);
+    assert.equal(result.status, 0, result.stderr);
     assert.ok(fs.existsSync(path.join(dir, 'a', 'b', 'c', 'o.html')));
   });
 
   test('hn-without-ads default output name and no ads block', () => {
     const dir = tmpDir();
-    const r = runCli(['--template=hn-without-ads'], dir);
-    assert.equal(r.status, 0, r.stderr);
+    const result = runCli(['--template=hn-without-ads'], dir);
+    assert.equal(result.status, 0, result.stderr);
     const out = fs.readFileSync(path.join(dir, 'generated', 'hn-without-ads.html'), 'utf8');
     assert.ok(!out.includes('class="hnAds"'));
     assert.ok(out.includes('class="hnImageGrid"'));
@@ -286,16 +286,16 @@ describe('CLI', () => {
   test('named-export-only data module is accepted', () => {
     const dir = tmpDir();
     fs.writeFileSync(path.join(dir, 'named.mjs'), 'export const title = "Named";\n');
-    const r = runCli(['--data=named.mjs', '--out=o.html'], dir);
-    assert.equal(r.status, 0, r.stderr);
+    const result = runCli(['--data=named.mjs', '--out=o.html'], dir);
+    assert.equal(result.status, 0, result.stderr);
     assert.ok(fs.readFileSync(path.join(dir, 'o.html'), 'utf8').includes('<title>Named</title>'));
   });
 
   test('repo fixtures render (minimal, no-images)', () => {
     const dir = tmpDir();
     for (const name of ['minimal', 'no-images']) {
-      const r = runCli([`--data=${path.join(repoRoot, 'Work', 'fixtures', `${name}.json`)}`, `--out=${name}.html`], dir);
-      assert.equal(r.status, 0, r.stderr);
+      const result = runCli([`--data=${path.join(repoRoot, 'Work', 'fixtures', `${name}.json`)}`, `--out=${name}.html`], dir);
+      assert.equal(result.status, 0, result.stderr);
     }
     assert.ok(!fs.readFileSync(path.join(dir, 'minimal.html'), 'utf8').includes('class="hnAds"'));
     const noImages = fs.readFileSync(path.join(dir, 'no-images.html'), 'utf8');
@@ -308,60 +308,60 @@ describe('CLI', () => {
   test('malformed dataset entries (null image, non-array ads) still generate (regression)', () => {
     const dir = tmpDir();
     const data = writeJson(dir, 'd.json', { title: 'T', ads: { slogan: 'x' }, images: [null, img(1)] });
-    const r = runCli([`--data=${data}`, '--out=o.html'], dir);
-    assert.equal(r.status, 0, r.stderr);
+    const result = runCli([`--data=${data}`, '--out=o.html'], dir);
+    assert.equal(result.status, 0, result.stderr);
     assert.ok(fs.readFileSync(path.join(dir, 'o.html'), 'utf8').includes('alt="Image 1"'));
   });
 
   test('bare --template / --out flags without a value are rejected', () => {
     for (const flag of ['--template', '--out']) {
-      const r = runCli([flag], tmpDir());
-      assert.equal(r.status, 1, flag);
-      assert.match(r.stderr, new RegExp(`${flag} must be a non-empty string`));
+      const result = runCli([flag], tmpDir());
+      assert.equal(result.status, 1, flag);
+      assert.match(result.stderr, new RegExp(`${flag} must be a non-empty string`));
     }
   });
 
   test('unknown --template fails with a clear message', () => {
     const dir = tmpDir();
-    const r = runCli(['--template=nope', '--out=o.html'], dir);
-    assert.equal(r.status, 1);
-    assert.match(r.stderr, /unknown --template "nope" \(supported: hn, hn-without-ads\)/);
+    const result = runCli(['--template=nope', '--out=o.html'], dir);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /unknown --template "nope" \(supported: hn, hn-without-ads\)/);
     assert.ok(!fs.existsSync(path.join(dir, 'o.html')));
   });
 
   test('missing --data file fails with ENOENT', () => {
-    const r = runCli(['--data=missing.json', '--out=o.html'], tmpDir());
-    assert.equal(r.status, 1);
-    assert.match(r.stderr, /ENOENT/);
+    const result = runCli(['--data=missing.json', '--out=o.html'], tmpDir());
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /ENOENT/);
   });
 
   test('missing --content file fails with ENOENT', () => {
     const dir = tmpDir();
     const data = writeJson(dir, 'd.json', { title: 'T' });
-    const r = runCli([`--data=${data}`, '--content=missing.html', '--out=o.html'], dir);
-    assert.equal(r.status, 1);
-    assert.match(r.stderr, /ENOENT/);
+    const result = runCli([`--data=${data}`, '--content=missing.html', '--out=o.html'], dir);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /ENOENT/);
   });
 
   test('invalid JSON data fails', () => {
     const dir = tmpDir();
     writeJson(dir, 'bad.json', '{not json');
-    const r = runCli(['--data=bad.json', '--out=o.html'], dir);
-    assert.equal(r.status, 1);
-    assert.match(r.stderr, /\[generate-template\] failed:/);
+    const result = runCli(['--data=bad.json', '--out=o.html'], dir);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /\[generate-template\] failed:/);
   });
 
   test('empty --out= falls back to the default output path', () => {
     const dir = tmpDir();
-    const r = runCli(['--out='], dir);
-    assert.equal(r.status, 0, r.stderr);
+    const result = runCli(['--out='], dir);
+    assert.equal(result.status, 0, result.stderr);
     assert.ok(fs.existsSync(path.join(dir, 'generated', 'hn.html')));
   });
 
   test('empty --template= falls back to hn', () => {
     const dir = tmpDir();
-    const r = runCli(['--template=', '--out=o.html'], dir);
-    assert.equal(r.status, 0, r.stderr);
+    const result = runCli(['--template=', '--out=o.html'], dir);
+    assert.equal(result.status, 0, result.stderr);
     assert.ok(fs.readFileSync(path.join(dir, 'o.html'), 'utf8').includes('class="hnAds"'));
   });
 });
