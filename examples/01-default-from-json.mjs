@@ -10,5 +10,5 @@
 import { runAndReport } from './_shared.mjs';
 
 const html = runAndReport(['--template=hn', '--data=Work/fixtures/default.json'], '01-default.html');
-console.log(`[example] ads block: ${html.includes('class="hnAds"') ? 'yes' : 'no'}`);
-console.log(`[example] image grid cells: ${(html.match(/alt="Image \d+"/g) || []).length}`);
+process.stdout.write(`[example] ads block: ${html.includes('class="hnAds"') ? 'yes' : 'no'}` + '\n');
+process.stdout.write(`[example] image grid cells: ${(html.match(/alt="Image \d+"/g) || []).length}` + '\n');

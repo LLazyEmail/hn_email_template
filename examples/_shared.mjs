@@ -33,12 +33,12 @@ export const outPath = (name) => {
 export const runAndReport = (args, name) => {
   const out = outPath(name);
   const res = runCli([...args, `--out=${out}`]);
-  if (res.stdout.trim()) console.log(res.stdout.trim());
+  if (res.stdout.trim()) process.stdout.write(res.stdout.trim() + '\n');
   if (res.status !== 0) {
-    console.error(res.stderr.trim());
+    process.stderr.write(res.stderr.trim() + '\n');
     process.exit(res.status ?? 1);
   }
   const html = fs.readFileSync(out, 'utf8');
-  console.log(`[example] wrote ${path.relative(repoRoot, out) || out} (${html.length} chars)`);
+  process.stdout.write(`[example] wrote ${path.relative(repoRoot, out) || out} (${html.length} chars)` + '\n');
   return html;
 };
