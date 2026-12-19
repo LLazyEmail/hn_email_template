@@ -26,6 +26,25 @@ Please keep PRs focused and atomic. If you have a large change, open an issue fi
 
 ---
 
+## Where to add new code
+
+The current generator lives in `scripts/`. Add new code there, or in one of the maintained sub-modules:
+
+| What you want to add | Where it lives |
+|----------------------|----------------|
+| Generator CLI changes or a new template variant | `scripts/generate-template.js` |
+| HN slot markup (head, preheader, main, footer, HTML/BODY attributes) | `scripts/hn-parts.js` |
+| Data-driven blocks (ads, image grid) | `scripts/hn-blocks.js` |
+| Generator tests | `scripts/generate-template.test.js` |
+| Input datasets | `content/` |
+| Inner content components (article block, sponsor, etc.) | `sub-modules/innerComponents/src/` |
+| Typography components and presets | `sub-modules/Typography/src/` |
+| Miscellaneous components | `sub-modules/Miscellaneous/src/` |
+
+`Work/` and the legacy layers under `archive/legacy/` are archived — do not add features there (see [AGENTS.md](AGENTS.md) and [docs/architecture.md](docs/architecture.md)). The earlier module-boundary rules are recorded in [ADR 0001 — Module Boundaries](docs/adr/0001-module-boundaries.md).
+
+---
+
 ## Changelog fragments
 
 User-facing changes to a published sub-module should include a Changeset under `.changeset/` (see [.changeset/README.md](.changeset/README.md)).

@@ -2,7 +2,7 @@
 
 > ⚠️ **Integration-only zone.** No new core template or rendering logic should be added here.
 > See the [Work/ Directory Policy](#work-directory-policy) section below and
-> [ADR 0001](../docs/adr/0001-module-boundaries.md) for the full rules.
+> [ADR 0001](../adr/0001-module-boundaries.md) for the full rules.
 
 This directory contains the main JavaScript package for `atherdon-old-newsletter-js-outertemplate`.
 
@@ -96,9 +96,9 @@ If the logic could benefit any consumer of the published packages, it belongs in
 
 ### CI enforcement
 
-The [`.github/workflows/work-policy.yml`](../.github/workflows/work-policy.yml) workflow runs on every PR that touches `Work/src/**`. It fails the PR if any new `.js` files are added to `Work/src/templates/`, `Work/src/display/`, or `Work/src/components/`.
+The `.github/workflows/work-policy.yml` workflow (since removed, together with the other `Work/` workflows) ran on every PR that touched `Work/src/**`. It failed the PR if any new `.js` files were added to `Work/src/templates/`, `Work/src/display/`, or `Work/src/components/`.
 
-For full context see [ADR 0001 — Module Boundaries](../docs/adr/0001-module-boundaries.md) and [CONTRIBUTING.md](../CONTRIBUTING.md).
+For full context see [ADR 0001 — Module Boundaries](../adr/0001-module-boundaries.md) and [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 ---
 
