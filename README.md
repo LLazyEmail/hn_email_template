@@ -801,7 +801,7 @@ Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for the full g
 Quick reference:
 
 1. **Fork** the repository and create a feature branch.
-2. Add new code in the **correct module** — see the table in [CONTRIBUTING.md § Where to Add New Code](CONTRIBUTING.md#where-to-add-new-code).
+2. Add new code in the **correct module** — see the table in [CONTRIBUTING.md § Where to Add New Code](CONTRIBUTING.md) (that section no longer exists in `CONTRIBUTING.md`; the module boundaries are described in [ADR 0001](docs/adr/0001-module-boundaries.md)).
 3. **Run tests** and make sure they pass: `cd Work && npm test`
 4. **Run the linter** and fix any issues: `cd Work && npm run lint:fix`
 5. Open a **Pull Request** against `main` with a clear description.
@@ -812,7 +812,7 @@ Quick reference:
 
 > **`Work/` is integration and orchestration only — no new core logic.**
 
-New template definitions, display sections, and component functions must live in the appropriate package (`sub-modules/outerTemplate`, `packages/template-runtime-display`, etc.), not in `Work/src/`. This rule is documented in [ADR 0001](docs/adr/0001-module-boundaries.md) and enforced by the [`work-policy` CI check](.github/workflows/work-policy.yml).
+New template definitions, display sections, and component functions must live in the appropriate package (`sub-modules/outerTemplate`, `packages/template-runtime-display`, etc.), not in `Work/src/`. This rule is documented in [ADR 0001](docs/adr/0001-module-boundaries.md). It used to be enforced by the `work-policy` CI check (`.github/workflows/work-policy.yml`), which was removed together with the other `Work/` workflows; the policy is now a documented convention rather than a CI gate.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for full details on what belongs where.
 
@@ -926,7 +926,7 @@ The original README is preserved at [`docs/history/README-original.md`](docs/his
 
 ## License
 
-This project is licensed under the **MIT License**. Refer to the `"license": "MIT"` field in `Work/package.json`.
+This project is licensed under the **MIT License**. See the [LICENSE](LICENSE) file, and refer to the `"license": "MIT"` field in `Work/package.json` (also declared in the root `package.json`).
 
 ---
 
