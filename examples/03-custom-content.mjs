@@ -15,5 +15,5 @@ const html = runAndReport(
   ['--data=Work/fixtures/no-images.json', '--content=examples/custom-body.html'],
   '03-custom-content.html',
 );
-process.stdout.write(`[example] custom body present: ${html.includes('Example custom body') ? 'yes' : 'no'}` + '\n');
-process.stdout.write(`[example] image grid: ${html.includes('class="hnImageGrid"') ? 'yes' : 'no'}` + '\n');
+process.stdout.write(`[example] custom body present: ${html.includes('Example custom body') ? 'yes' : 'no'}\n`);
+process.stdout.write(`[example] image grid: ${html.includes('class="hnImageGrid"') ? 'yes' : 'no'}\n`);

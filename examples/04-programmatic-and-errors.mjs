@@ -24,10 +24,10 @@ const data = {
 const html = renderHn({ data, templateId: 'hn' });
 const out = outPath('04-programmatic.html');
 fs.writeFileSync(out, html, 'utf8');
-process.stdout.write(`[example] wrote ${path.relative(repoRoot, out) || out} (${html.length} chars)` + '\n');
-process.stdout.write(`[example] ads block (no ads in data): ${html.includes('class="hnAds"') ? 'yes' : 'no'}` + '\n');
-process.stdout.write(`[example] image grid cells: ${(html.match(/alt="Image \d+"/g) || []).length}` + '\n');
+process.stdout.write(`[example] wrote ${path.relative(repoRoot, out) || out} (${html.length} chars)\n`);
+process.stdout.write(`[example] ads block (no ads in data): ${html.includes('class="hnAds"') ? 'yes' : 'no'}\n`);
+process.stdout.write(`[example] image grid cells: ${(html.match(/alt="Image \d+"/g) || []).length}\n`);
 
 const bad = runCli(['--template=does-not-exist', `--out=${outPath('04-never-written.html')}`]);
-process.stdout.write(`[example] unknown template exit code: ${bad.status}` + '\n');
-process.stdout.write(bad.stderr.trim().split('\n').filter((line) => line.startsWith('[generate-template]')).join('\n') + '\n');
+process.stdout.write(`[example] unknown template exit code: ${bad.status}\n`);
+process.stdout.write(`${bad.stderr.trim().split('\n').filter((line) => line.startsWith('[generate-template]')).join('\n')}\n`);

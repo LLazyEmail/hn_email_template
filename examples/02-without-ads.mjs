@@ -11,5 +11,5 @@
 import { runAndReport } from './_shared.mjs';
 
 const html = runAndReport(['--template=hn-without-ads', '--data=content/content2.js'], '02-without-ads.html');
-process.stdout.write(`[example] ads block: ${html.includes('class="hnAds"') ? 'yes' : 'no'}` + '\n');
-process.stdout.write(`[example] image grid cells: ${(html.match(/alt="Image \d+"/g) || []).length}` + '\n');
+process.stdout.write(`[example] ads block: ${html.includes('class="hnAds"') ? 'yes' : 'no'}\n`);
+process.stdout.write(`[example] image grid cells: ${(html.match(/alt="Image \d+"/g) || []).length}\n`);
