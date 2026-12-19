@@ -20,6 +20,7 @@ on [`@llazyemail/template-runtime-display`](https://github.com/LLazyEmail/templa
 | `scripts/hn-parts.js` | HN slot markup: `headHtml`, `preheaderHtml`, `mainHtml`, `footerHtml`, `HTML_ATTRIBUTES`, `BODY_ATTRIBUTES` |
 | `scripts/hn-blocks.js` | Data-driven blocks: `adsHtml`, `imageGridHtml` (table-based only) |
 | `scripts/generate-template.test.js` | `node:test` suite, includes `lintEmail` check |
+| `scripts/generate-template.edge-cases.test.js` | `node:test` edge cases for `renderHn`, `hn-parts`, `hn-blocks` and the CLI (incl. regressions for title/preview escaping and malformed datasets) |
 | `scripts/package.json`, `scripts/.npmrc` | Deps + GitHub Packages registry for `@llazyemail` scope |
 | `content/` | Input datasets (`content2.js` is the default) |
 | `.github/workflows/node.js.yml` | CI: `scripts` job (Node 24) + `sub-modules` matrix (Node 22/24) |
@@ -46,7 +47,7 @@ Recovery tip SHA: `2964317676761f00b8ac74550c2ddc61523fcd98`.
 cd scripts
 export NODE_AUTH_TOKEN=<GitHub token with read:packages>
 npm ci                      # or npm install
-npm test                    # node --test ./generate-template.test.js
+npm test                    # node --test ./*.test.js
 npm run generate            # writes generated/hn.html relative to CWD
 # explicit:
 node generate-template.js --data=../content/content2.js --out=../generated/hn.html

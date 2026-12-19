@@ -10,7 +10,8 @@ import { escapeHtml } from '@llazyemail/template-runtime-display';
 const mergeEntries = (entries = []) => entries.reduce((acc, entry) => ({ ...acc, ...entry }), {});
 
 export const adsHtml = (ads = []) => {
-  const { slogan, link, logo } = mergeEntries(ads);
+  // Tolerate malformed datasets (non-array `ads`) instead of throwing.
+  const { slogan, link, logo } = mergeEntries(Array.isArray(ads) ? ads : []);
   if (!slogan && !logo) return '';
   const href = escapeHtml(link || '#');
   const logoImg = logo
@@ -32,12 +33,19 @@ const imageCell = ({ src, link }, n) =>
   `<td align="center" valign="top" width="50%" style="padding: 9px;"><a href="${escapeHtml(link || src)}" target="_blank"><img src="${escapeHtml(src)}" alt="Image ${n}" width="220" height="220" style="display:block; width:220px; height:220px; border:0;" /></a></td>`;
 
 export const imageGridHtml = (images = [], columns = 2) => {
-  const list = images.map((entry) => Object.values(entry)[0]).filter((img) => img && img.src);
+  const entries = Array.isArray(images) ? images : [];
+  // Skip null / non-object entries (e.g. a stray `null` in the dataset) instead of throwing.
+  const list = entries
+    .filter((entry) => entry !== null && typeof entry === 'object')
+    .map((entry) => Object.values(entry)[0])
+    .filter((img) => img?.src);
   if (list.length === 0) return '';
+  // A non-positive or non-integer column count would never advance the row loop.
+  const cols = Number.isInteger(columns) && columns > 0 ? columns : 2;
   const rows = [];
-  for (let i = 0; i < list.length; i += columns) {
-    const cells = list.slice(i, i + columns).map((img, j) => imageCell(img, i + j + 1));
-    while (cells.length < columns) cells.push('<td width="50%"></td>');
+  for (let i = 0; i < list.length; i += cols) {
+    const cells = list.slice(i, i + cols).map((img, j) => imageCell(img, i + j + 1));
+    while (cells.length < cols) cells.push('<td width="50%"></td>');
     rows.push(`    <tr>${cells.join('')}</tr>`);
   }
   return `<table width="100%" border="0" cellpadding="0" cellspacing="0" class="hnImageGrid" style="border-collapse: collapse;">

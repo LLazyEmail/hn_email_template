@@ -25,7 +25,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { document, XHTML_DOCTYPE } from '@llazyemail/template-runtime-display';
+import { document, XHTML_DOCTYPE, escapeHtml } from '@llazyemail/template-runtime-display';
 import { headHtml, preheaderHtml, mainHtml, footerHtml, HTML_ATTRIBUTES, BODY_ATTRIBUTES } from './hn-parts.js';
 import { adsHtml, imageGridHtml } from './hn-blocks.js';
 
@@ -97,8 +97,9 @@ const loadContent = (contentPath) => {
 };
 
 const buildFallbackContent = (data) => {
-  const title = data?.title || '[Generated Template]';
-  const preview = data?.preview || '';
+  // title/preview are plain-text dataset fields; escape like ads/images in hn-blocks.js.
+  const title = escapeHtml(String(data?.title || '[Generated Template]'));
+  const preview = escapeHtml(String(data?.preview || ''));
 
   return `
 <table width="100%" border="0" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
@@ -135,8 +136,8 @@ export const renderHn = ({ data = {}, content, templateId = 'hn' } = {}) => {
     lang: false,
     htmlAttributes: HTML_ATTRIBUTES,
     bodyAttributes: BODY_ATTRIBUTES,
-    headHtml: headHtml({ title: data.title || '[Generated Template]' }),
-    preheaderHtml: preheaderHtml({ preview: data.preview || '' }),
+    headHtml: headHtml({ title: escapeHtml(String(data.title || '[Generated Template]')) }),
+    preheaderHtml: preheaderHtml({ preview: escapeHtml(String(data.preview || '')) }),
     mainHtml: mainHtml({
       content: blocks,
       footer: footerHtml(data.footer),
