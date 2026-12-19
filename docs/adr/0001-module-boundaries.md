@@ -187,4 +187,4 @@ Maintainers can use the following checklist when reviewing PRs that touch module
 - `packages/template-engine/` — shared template factory and types
 - `packages/template-runtime-display/` — display pipeline implementation
 - `packages/template-presets-hn/` — HN-specific preset definitions
-- [12-step architecture improvement plan](../../README.md#architecture-roadmap) *(to be added)*
+- [12-step architecture improvement plan](../../README.md#roadmap) *(to be added)*
