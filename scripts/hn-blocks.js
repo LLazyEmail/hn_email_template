@@ -38,7 +38,7 @@ export const imageGridHtml = (images = [], columns = 2) => {
   const list = entries
     .filter((entry) => entry !== null && typeof entry === 'object')
     .map((entry) => Object.values(entry)[0])
-    .filter((img) => img && img.src);
+    .filter((img) => img?.src);
   if (list.length === 0) return '';
   // A non-positive or non-integer column count would never advance the row loop.
   const cols = Number.isInteger(columns) && columns > 0 ? columns : 2;
