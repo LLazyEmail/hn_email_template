@@ -150,6 +150,13 @@ function inputFile(name, data) {
   return file;
 }
 
+/** Assert that generating an email from invalid data reports the expected error. */
+function expectGenerationError(misc, data, output, message) {
+  expect(() => generateFile(misc, inputFile('invalid', data), output)).toThrow(
+    message
+  );
+}
+
 beforeAll(() => {
   tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hn email e2e-'));
   buildDir = path.join(tempDir, 'package');
@@ -400,8 +407,8 @@ describe('end-to-end newsletter email generation', () => {
         unsubscribe: 'https://example.com/second',
       })
     );
-    const a = renderEmail(cjs, first);
-    const b = renderEmail(cjs, second);
+    const firstEmail = renderEmail(cjs, first);
+    const secondEmail = renderEmail(cjs, second);
 
     expect(renderEmail(cjs, first)).toBe(a);
     expect(a).toContain('https://example.com/first');
@@ -441,13 +448,12 @@ describe('end-to-end newsletter email generation', () => {
       );
 
       for (const value of [null, '', ' \n\t ', 0, false, [], {}]) {
-        expect(() =>
-          generateFile(
-            browser,
-            inputFile('invalid', fixture({ [field]: value })),
-            output
-          )
-        ).toThrow(`[Miscellaneous.${component}]`);
+        expectGenerationError(
+          browser,
+          fixture({ [field]: value }),
+          output,
+          `[Miscellaneous.${component}]`
+        );
       }
       expect(fs.existsSync(path.dirname(output))).toBe(false);
     }
