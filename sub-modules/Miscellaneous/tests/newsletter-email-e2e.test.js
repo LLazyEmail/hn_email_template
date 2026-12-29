@@ -68,12 +68,12 @@ function escapeHtml(text) {
 // Verify that the generated email has properly nested markup.
 function assertBalanced(html) {
   const voids = new Set(['br', 'img', 'link', 'meta', 'hr']);
-  const clean = html
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<!DOCTYPE[^>]*>/gi, '')
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '');
   const stack = [];
-  for (const match of clean.matchAll(/<\/?([a-z][\w:-]*)\b[^>]*>/gi)) {
+  // Tokenize in one pass so comments and CSS are never rewritten as markup.
+  const tokens =
+    /<!--[\s\S]*?-->|<!DOCTYPE[^>]*>|<style\b[^>]*>[\s\S]*?<\/style>|<\/?([a-z][\w:-]*)\b[^>]*>/gi;
+  for (const match of html.matchAll(tokens)) {
+    if (!match[1]) continue;
     const name = match[1].toLowerCase();
     if (voids.has(name) || match[0].endsWith('/>')) continue;
     if (match[0].startsWith('</')) {
