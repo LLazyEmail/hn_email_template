@@ -19,12 +19,13 @@ const { config } = require('../src/config');
 const packageRoot = path.resolve(__dirname, '..');
 const layoutPath = path.resolve(packageRoot, '../../scripts/hn-parts.js');
 
-let tempDir;
-let layout;
-let cjs;
-let browser;
-let buildDir;
+let tempDir = null;
+let layout = null;
+let cjs = null;
+let browser = null;
+let buildDir = null;
 
+/** Run a local Node process and return its standard output. */
 function runNode(args, cwd = packageRoot) {
   const result = spawnSync(process.execPath, args, {
     cwd,
@@ -35,17 +36,15 @@ function runNode(args, cwd = packageRoot) {
   if (result.error) throw result.error;
   if (result.status !== 0) {
     throw new Error(
-      'Node exited with ' +
-        result.status +
-        ': ' +
-        (result.stderr || result.stdout)
+      `Node exited with ${result.status}: ${result.stderr || result.stdout}`
     );
   }
   return result.stdout;
 }
 
+/** Collect attributes from all opening tags with the given name. */
 function elements(html, name) {
-  return (html.match(new RegExp('<' + name + '\\b[^>]*>', 'gi')) || []).map(
+  return (html.match(new RegExp(`<${name}\\b[^>]*>`, 'gi')) || []).map(
     (tag) => {
       const result = {};
       for (const match of tag.matchAll(/([\w:-]+)\s*=\s*"([^"]*)"/g)) {
@@ -56,6 +55,7 @@ function elements(html, name) {
   );
 }
 
+/** Escape plain text for use in generated HTML. */
 function escapeHtml(text) {
   return String(text)
     .replace(/&/g, '&amp;')
@@ -88,6 +88,7 @@ function assertBalanced(html) {
   expect(stack).toEqual([]);
 }
 
+/** Create newsletter data with optional overrides. */
 function fixture(overrides = {}) {
   return {
     ...config,
@@ -98,6 +99,7 @@ function fixture(overrides = {}) {
   };
 }
 
+/** Render a complete newsletter email from built components and the HN layout. */
 function renderEmail(misc, data) {
   const footer = layout.footerHtml({
     copyright: misc.copyrightsComponent(),
@@ -110,16 +112,13 @@ function renderEmail(misc, data) {
     '<html>',
     layout
       .headHtml({ title: escapeHtml(data.title) })
-      .replace('</head>', misc.fontsComponent() + '\n</head>'),
+      .replace('</head>', `${misc.fontsComponent()}\n</head>`),
     '<body>',
     layout.preheaderHtml({ preview: escapeHtml(data.preview) }),
     layout.mainHtml({
-      content:
-        '<h1>' +
-        escapeHtml(data.title) +
-        '</h1><p>' +
-        escapeHtml(data.body) +
-        '</p>',
+      content: `<h1>${escapeHtml(data.title)}</h1><p>${escapeHtml(
+        data.body
+      )}</p>`,
       footer,
       logoTop: '<p>Hacker Noon</p>',
     }),
@@ -128,6 +127,7 @@ function renderEmail(misc, data) {
   ].join('\n');
 }
 
+/** Return the footer portion of a rendered email. */
 function footerOf(html) {
   const marker = html.indexOf('id="templateFooter"');
   expect(marker).toBeGreaterThan(-1);
@@ -135,16 +135,17 @@ function footerOf(html) {
 }
 
 // The consumer pipeline reads JSON, renders first, then writes the output file.
-function generateFile(misc, inputFile, outputFile) {
-  const data = JSON.parse(fs.readFileSync(inputFile, 'utf8'));
+function generateFile(misc, sourceFile, outputFile) {
+  const data = JSON.parse(fs.readFileSync(sourceFile, 'utf8'));
   const html = renderEmail(misc, data);
   fs.mkdirSync(path.dirname(outputFile), { recursive: true });
   fs.writeFileSync(outputFile, html, 'utf8');
   return html;
 }
 
+/** Write newsletter input data to a temporary JSON file. */
 function inputFile(name, data) {
-  const file = path.join(tempDir, name + '.json');
+  const file = path.join(tempDir, `${name}.json`);
   fs.writeFileSync(file, JSON.stringify(data), 'utf8');
   return file;
 }
@@ -195,7 +196,7 @@ beforeAll(() => {
     }
   ).code;
   const loaded = { exports: {} };
-  vm.runInThisContext('(function (exports, module) {\n' + transformed + '\n})')(
+  vm.runInThisContext(`(function (exports, module) {\n${transformed}\n})`)(
     loaded.exports,
     loaded
   );
@@ -430,17 +431,13 @@ describe('end-to-end newsletter email generation', () => {
   ])(
     'rejects invalid %s without creating output directories',
     (field, component) => {
-      const output = path.join(tempDir, 'invalid-' + field, 'email.html');
+      const output = path.join(tempDir, `invalid-${field}`, 'email.html');
       const missing = fixture();
       delete missing[field];
       expect(() =>
         generateFile(cjs, inputFile('missing', missing), output)
       ).toThrow(
-        '[Miscellaneous.' +
-          component +
-          '] Missing required param "' +
-          field +
-          '".'
+        `[Miscellaneous.${component}] Missing required param "${field}".`
       );
 
       for (const value of [null, '', ' \n\t ', 0, false, [], {}]) {
@@ -450,7 +447,7 @@ describe('end-to-end newsletter email generation', () => {
             inputFile('invalid', fixture({ [field]: value })),
             output
           )
-        ).toThrow('[Miscellaneous.' + component + ']');
+        ).toThrow(`[Miscellaneous.${component}]`);
       }
       expect(fs.existsSync(path.dirname(output))).toBe(false);
     }
@@ -466,7 +463,7 @@ describe('end-to-end newsletter email generation', () => {
     expect(fs.readFileSync(output, 'utf8')).toBe(previous);
 
     inputFile('recovery', fixture({ unsubscribe: '' }));
-    let error;
+    let error = null;
     try {
       generateFile(cjs, input, output);
     } catch (caught) {
