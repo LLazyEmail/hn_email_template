@@ -410,12 +410,12 @@ describe('end-to-end newsletter email generation', () => {
     const firstEmail = renderEmail(cjs, first);
     const secondEmail = renderEmail(cjs, second);
 
-    expect(renderEmail(cjs, first)).toBe(a);
-    expect(a).toContain('https://example.com/first');
-    expect(a).not.toContain('https://example.com/second');
-    expect(b).toContain('Second address');
-    expect(b).not.toContain('https://example.com/first');
-    expect(b).not.toContain(config.mailingAddress);
+    expect(renderEmail(cjs, first)).toBe(firstEmail);
+    expect(firstEmail).toContain('https://example.com/first');
+    expect(firstEmail).not.toContain('https://example.com/second');
+    expect(secondEmail).toContain('Second address');
+    expect(secondEmail).not.toContain('https://example.com/first');
+    expect(secondEmail).not.toContain(config.mailingAddress);
   });
 
   test('replaces a previously generated longer email completely', () => {
