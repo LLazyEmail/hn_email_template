@@ -62,8 +62,8 @@ function renderAll(api, fixture) {
 
 const render = (api) => renderAll(api, sponsor);
 function withoutComments(html) {
-  const opening = `<!--`;
-  const closing = `-->`;
+  const opening = '<!--';
+  const closing = '-->';
   const parts = [];
   let cursor = 0;
   while (cursor < html.length) {
@@ -258,8 +258,11 @@ describe('public API contracts', () => {
   });
 
   test('named exports refer to the same components as the default export', () => {
-    expect(innerContentComponent).toBe(body.innerContentComponent);
-    expect(previewTextWrapperComponent).toBe(body.previewTextWrapperComponent);
+    const defaults = new Map(Object.entries(body));
+    expect(defaults.get('innerContentComponent')).toBe(innerContentComponent);
+    expect(defaults.get('previewTextWrapperComponent')).toBe(
+      previewTextWrapperComponent
+    );
     expect(typeof checkingPreviewText).toBe('function');
     expect(checkingPreviewText('Preview summary')).toBeUndefined();
   });
@@ -459,7 +462,7 @@ describe('edge-case input contracts', () => {
     expect(body.previewTextComponent({ content: value })).toContain(
       `>${value}</span>`
     );
-    expect(body.previewTextWrapperComponent(value)).toContain(value);
+    expect(previewTextWrapperComponent(value)).toContain(value);
     expect(body.sponsorComponent({ ...sponsor, content: value })).toContain(
       value
     );
@@ -492,17 +495,24 @@ describe('published package contracts', () => {
   let packed = null;
   beforeAll(() => {
     packed = JSON.parse(
-      execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], {
-        cwd: staged,
-        encoding: 'utf8',
-        timeout: 30000,
-        env: {
-          ...process.env,
-          ['npm_config_cache']: path.join(temp, 'npm-cache'),
-          ['npm_config_offline']: 'true',
-          ['npm_config_update_notifier']: 'false',
-        },
-      })
+      execFileSync(
+        'npm',
+        [
+          'pack',
+          '--dry-run',
+          '--json',
+          '--ignore-scripts',
+          '--offline',
+          '--cache',
+          path.join(temp, 'npm-cache'),
+          '--update-notifier=false',
+        ],
+        {
+          cwd: staged,
+          encoding: 'utf8',
+          timeout: 30000,
+        }
+      )
     )[0];
   }, 40000);
 
