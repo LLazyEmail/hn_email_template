@@ -15,7 +15,9 @@ import body, {
 } from '../src';
 
 const root = path.resolve(__dirname, '..');
-const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+const manifest = JSON.parse(
+  fs.readFileSync(path.join(root, 'package.json'), 'utf8')
+);
 const componentNames = [
   'ctaComponent',
   'headlineComponent',
@@ -27,7 +29,11 @@ const componentNames = [
   'sectionComponent',
   'sponsorComponent',
 ];
-const namedExports = ['checkingPreviewText', 'innerContentComponent', 'previewTextWrapperComponent'];
+const namedExports = [
+  'checkingPreviewText',
+  'innerContentComponent',
+  'previewTextWrapperComponent',
+];
 
 const sponsor = Object.freeze({
   href: 'https://example.com/sponsor?a=1&b=2',
@@ -43,15 +49,38 @@ function renderAll(api, fixture) {
     innerContentComponent: api.innerContentComponent(),
     logoBottomComponent: api.logoBottomComponent(),
     logoTopComponent: api.logoTopComponent(),
-    previewTextComponent: api.previewTextComponent({ content: 'Preview summary' }),
-    previewTextWrapperComponent: api.previewTextWrapperComponent('<span>Preview summary</span>'),
+    previewTextComponent: api.previewTextComponent({
+      content: 'Preview summary',
+    }),
+    previewTextWrapperComponent: api.previewTextWrapperComponent(
+      '<span>Preview summary</span>'
+    ),
     sectionComponent: api.sectionComponent('<p>Article body</p>'),
     sponsorComponent: api.sponsorComponent(fixture),
   };
 }
 
 const render = (api) => renderAll(api, sponsor);
-const withoutComments = (html) => html.replace(/<!--[\s\S]*?-->/g, '');
+function withoutComments(html) {
+  const opening = `<!--`;
+  const closing = `-->`;
+  const parts = [];
+  let cursor = 0;
+  while (cursor < html.length) {
+    const start = html.indexOf(opening, cursor);
+    if (start === -1) {
+      parts.push(html.slice(cursor));
+      break;
+    }
+    parts.push(html.slice(cursor, start));
+    const end = html.indexOf(closing, start + opening.length);
+    if (end === -1) {
+      throw new Error('Unterminated HTML comment');
+    }
+    cursor = end + closing.length;
+  }
+  return parts.join('');
+}
 
 function expectCleanHtml(html) {
   expect(typeof html).toBe('string');
@@ -65,14 +94,17 @@ function expectBalancedTables(html) {
   for (const match of html.matchAll(/<(\/?)([a-zA-Z][\w-]*)\b[^>]*>/g)) {
     const closing = match[1] === '/';
     const tag = match[2].toLowerCase();
-    if (!['table', 'tbody', 'thead', 'tfoot', 'tr', 'td', 'th'].includes(tag)) continue;
+    if (!['table', 'tbody', 'thead', 'tfoot', 'tr', 'td', 'th'].includes(tag))
+      continue;
     if (closing) {
       expect(stack.pop()).toBe(tag);
     } else {
       const parent = stack[stack.length - 1];
       if (['td', 'th'].includes(tag)) expect(parent).toBe('tr');
-      else if (tag === 'tr') expect(['table', 'tbody', 'thead', 'tfoot']).toContain(parent);
-      else if (['tbody', 'thead', 'tfoot'].includes(tag)) expect(parent).toBe('table');
+      else if (tag === 'tr')
+        expect(['table', 'tbody', 'thead', 'tfoot']).toContain(parent);
+      else if (['tbody', 'thead', 'tfoot'].includes(tag))
+        expect(parent).toBe('table');
       stack.push(tag);
     }
   }
@@ -83,29 +115,33 @@ function expectEmailDocument(html) {
   expectCleanHtml(html);
   expect(html).toMatch(/^\s*<!DOCTYPE html>/);
   for (const tag of ['html', 'head', 'body']) {
-    expect(html.match(new RegExp('<' + tag + '(?:\\s[^>]*)?>', 'gi')) || []).toHaveLength(1);
-    expect(html.match(new RegExp('</' + tag + '>', 'gi')) || []).toHaveLength(1);
+    expect(
+      html.match(new RegExp(`<${tag}(?:\\s[^>]*)?>`, 'gi')) || []
+    ).toHaveLength(1);
+    expect(html.match(new RegExp(`</${tag}>`, 'gi')) || []).toHaveLength(1);
   }
   expect(html.indexOf('<head')).toBeLessThan(html.indexOf('</head>'));
   expect(html.indexOf('</head>')).toBeLessThan(html.indexOf('<body'));
   expect(html.indexOf('<body')).toBeLessThan(html.indexOf('<table'));
   expect(html.lastIndexOf('</table>')).toBeLessThan(html.indexOf('</body>'));
   expect(html).toMatch(/<meta charset="UTF-8"\s*\/?>/i);
-  expect(html).toMatch(/<meta name="viewport" content="width=device-width, initial-scale=1"\s*\/?>/i);
+  expect(html).toMatch(
+    /<meta name="viewport" content="width=device-width, initial-scale=1"\s*\/?>/i
+  );
   expect(html).toMatch(/<table\b[^>]*\bid="bodyTable"/);
   expectBalancedTables(html);
 }
 
 function attributes(values) {
   return Object.entries(values)
-    .map(([key, value]) => key + '="' + value + '"')
+    .map(([key, value]) => `${key}="${value}"`)
     .join(' ');
 }
 
-let temp;
-let staged;
-let builds;
-let layout;
+let temp = null;
+let staged = null;
+let builds = null;
+let layout = null;
 
 beforeAll(() => {
   temp = fs.mkdtempSync(path.join(os.tmpdir(), 'hn-public-contract-'));
@@ -113,19 +149,34 @@ beforeAll(() => {
   fs.mkdirSync(staged);
   for (const entry of fs.readdirSync(root)) {
     if (['node_modules', 'dist', 'coverage'].includes(entry)) continue;
-    fs.cpSync(path.join(root, entry), path.join(staged, entry), { recursive: true });
+    fs.cpSync(path.join(root, entry), path.join(staged, entry), {
+      recursive: true,
+    });
   }
-  fs.symlinkSync(path.join(root, 'node_modules'), path.join(staged, 'node_modules'), 'dir');
+  fs.symlinkSync(
+    path.join(root, 'node_modules'),
+    path.join(staged, 'node_modules'),
+    'dir'
+  );
   execFileSync(
     process.execPath,
-    [path.join(root, 'node_modules', 'rollup', 'dist', 'bin', 'rollup'), '-c', '--bundleConfigAsCjs'],
-    { cwd: staged, stdio: 'pipe', timeout: 60000, env: { ...process.env, NODE_ENV: 'production', BABEL_ENV: 'production' } }
+    [
+      path.join(root, 'node_modules', 'rollup', 'dist', 'bin', 'rollup'),
+      '-c',
+      '--bundleConfigAsCjs',
+    ],
+    {
+      cwd: staged,
+      stdio: 'pipe',
+      timeout: 60000,
+      env: { ...process.env, NODE_ENV: 'production', BABEL_ENV: 'production' },
+    }
   );
 
   const esmScript = [
     'import { pathToFileURL } from "node:url";',
     'const api = await import(pathToFileURL(process.argv[1]).href);',
-    'const renderAll = ' + renderAll.toString() + ';',
+    `const renderAll = ${renderAll.toString()};`,
     'process.stdout.write(JSON.stringify({',
     'keys: Object.keys(api).sort(),',
     'components: Object.keys(api.default).sort(),',
@@ -138,14 +189,22 @@ beforeAll(() => {
   const esm = JSON.parse(
     execFileSync(
       process.execPath,
-      ['--input-type=module', '-e', esmScript, esmFile, JSON.stringify(sponsor)],
+      [
+        '--input-type=module',
+        '-e',
+        esmScript,
+        esmFile,
+        JSON.stringify(sponsor),
+      ],
       { encoding: 'utf8', timeout: 30000 }
     )
   );
 
   const context = vm.createContext({});
   const browserFile = path.resolve(staged, manifest.browser);
-  vm.runInContext(fs.readFileSync(browserFile, 'utf8'), context, { filename: browserFile });
+  vm.runInContext(fs.readFileSync(browserFile, 'utf8'), context, {
+    filename: browserFile,
+  });
   builds = {
     cjs: require(path.resolve(staged, manifest.main)),
     browser: context.newsletterLayoutsBodyPlainJS,
@@ -165,10 +224,14 @@ beforeAll(() => {
     '}));',
   ].join('\n');
   layout = JSON.parse(
-    execFileSync(process.execPath, ['--input-type=module', '-e', layoutScript, layoutPath], {
-      encoding: 'utf8',
-      timeout: 30000,
-    })
+    execFileSync(
+      process.execPath,
+      ['--input-type=module', '-e', layoutScript, layoutPath],
+      {
+        encoding: 'utf8',
+        timeout: 30000,
+      }
+    )
   );
 }, 90000);
 
@@ -181,18 +244,9 @@ function composeEmail(content, api = body) {
     .replace('<!--CONTRACT_CONTENT-->', () => content)
     .replace('<!--CONTRACT_TOP-->', () => api.logoTopComponent())
     .replace('<!--CONTRACT_BOTTOM-->', () => api.logoBottomComponent());
-  return (
-    '<!DOCTYPE html>\n<html ' +
-    attributes(layout.html) +
-    '>' +
-    layout.head +
-    '<body ' +
-    attributes(layout.body) +
-    '>' +
-    layout.preheader +
-    main +
-    '</body></html>'
-  );
+  return `<!DOCTYPE html>\n<html ${attributes(layout.html)}>${
+    layout.head
+  }<body ${attributes(layout.body)}>${layout.preheader}${main}</body></html>`;
 }
 
 describe('public API contracts', () => {
@@ -210,18 +264,26 @@ describe('public API contracts', () => {
     expect(checkingPreviewText('Preview summary')).toBeUndefined();
   });
 
-  test.each(['cjs', 'browser'])('%s build exposes the same public API and rendering', (format) => {
-    const api = builds[format];
-    for (const name of namedExports) expect(typeof api[name]).toBe('function');
-    expect(Object.keys(api.default).sort()).toEqual(componentNames);
-    for (const name of Object.keys(api)) {
-      expect(['default', '__esModule', ...namedExports]).toContain(name);
+  test.each(['cjs', 'browser'])(
+    '%s build exposes the same public API and rendering',
+    (format) => {
+      const api = builds[format];
+      for (const name of namedExports)
+        expect(typeof api[name]).toBe('function');
+      expect(Object.keys(api.default).sort()).toEqual(componentNames);
+      for (const name of Object.keys(api)) {
+        expect(['default', '__esModule', ...namedExports]).toContain(name);
+      }
+      expect(JSON.stringify(render(api.default))).toBe(
+        JSON.stringify(render(body))
+      );
+      expect(api.innerContentComponent()).toBe(innerContentComponent());
+      expect(api.previewTextWrapperComponent('Preview')).toBe(
+        previewTextWrapperComponent('Preview')
+      );
+      expect(() => api.checkingPreviewText('')).toThrow('previewText');
     }
-    expect(JSON.stringify(render(api.default))).toBe(JSON.stringify(render(body)));
-    expect(api.innerContentComponent()).toBe(innerContentComponent());
-    expect(api.previewTextWrapperComponent('Preview')).toBe(previewTextWrapperComponent('Preview'));
-    expect(() => api.checkingPreviewText('')).toThrow('previewText');
-  });
+  );
 
   test('ES module build exposes the same public API and rendering', () => {
     expect(builds.esm.keys).toEqual(['default', ...namedExports].sort());
@@ -231,18 +293,23 @@ describe('public API contracts', () => {
 });
 
 describe('email HTML rendering contracts', () => {
-  test.each(componentNames)('%s renders non-empty, deterministic, clean markup', (name) => {
-    const first = render(body)[name];
-    expectCleanHtml(first);
-    expect(render(body)[name]).toBe(first);
-    expectBalancedTables(first);
-    expect(first).not.toMatch(/<(?:!DOCTYPE|html|body|script)\b/i);
-    expect(first).not.toMatch(/display\s*:\s*(?:flex|grid)\b/i);
-  });
+  test.each(componentNames)(
+    '%s renders non-empty, deterministic, clean markup',
+    (name) => {
+      const first = render(body)[name];
+      expectCleanHtml(first);
+      expect(render(body)[name]).toBe(first);
+      expectBalancedTables(first);
+      expect(first).not.toMatch(/<(?:!DOCTYPE|html|body|script)\b/i);
+      expect(first).not.toMatch(/display\s*:\s*(?:flex|grid)\b/i);
+    }
+  );
 
   test('composes a complete table-based newsletter in document order', () => {
     const content = [
-      body.sectionComponent('<h1>' + body.headlineComponent('First article') + '</h1>'),
+      body.sectionComponent(
+        `<h1>${body.headlineComponent('First article')}</h1>`
+      ),
       body.sponsorComponent(sponsor),
       body.sectionComponent(body.ctaComponent()),
     ].join('\n');
@@ -264,17 +331,22 @@ describe('email HTML rendering contracts', () => {
     expect(html).toContain('*|UNSUB|*');
   });
 
-  test.each(['innerContentComponent', 'sectionComponent'])('%s provides a full-width presentation table', (name) => {
-    const html = name === 'sectionComponent' ? body[name]('<p>Body</p>') : body[name]();
-    const firstTable = html.match(/<table\b[^>]*>/)[0];
-    expect(firstTable).toMatch(/\bwidth="100%"/);
-    expect(firstTable).toMatch(/\bborder="0"/);
-    expect(firstTable).toMatch(/\bcellpadding="0"/);
-    expect(firstTable).toMatch(/\bcellspacing="0"/);
-  });
+  test.each(['innerContentComponent', 'sectionComponent'])(
+    '%s provides a full-width presentation table',
+    (name) => {
+      const html =
+        name === 'sectionComponent' ? body[name]('<p>Body</p>') : body[name]();
+      const firstTable = html.match(/<table\b[^>]*>/)[0];
+      expect(firstTable).toMatch(/\bwidth="100%"/);
+      expect(firstTable).toMatch(/\bborder="0"/);
+      expect(firstTable).toMatch(/\bcellpadding="0"/);
+      expect(firstTable).toMatch(/\bcellspacing="0"/);
+    }
+  );
 
   test('sections provide Outlook-specific wrappers and preserve trusted HTML fragments', () => {
-    const fragment = '<h2>Trusted heading</h2><p>Read <a href="https://example.com">more</a>.</p>';
+    const fragment =
+      '<h2>Trusted heading</h2><p>Read <a href="https://example.com">more</a>.</p>';
     const html = body.sectionComponent(fragment);
     expect(html).toContain(fragment);
     expect(html).toContain('<!--[if mso]>');
@@ -298,10 +370,13 @@ describe('email HTML rendering contracts', () => {
     let links = 0;
     let images = 0;
     for (const html of Object.values(output)) {
-      for (const match of withoutComments(html).matchAll(/<(a|img)\b([^>]*)>/gi)) {
+      for (const match of withoutComments(html).matchAll(
+        /<(a|img)\b([^>]*)>/gi
+      )) {
         const tag = match[1].toLowerCase();
-        const attr = tag === 'a' ? 'href' : 'src';
-        const value = match[2].match(new RegExp('\\b' + attr + '="([^"]*)"'));
+        const value = match[2].match(
+          tag === 'a' ? /\bhref="([^"]*)"/ : /\bsrc="([^"]*)"/
+        );
         expect(value).not.toBeNull();
         expect(new URL(value[1]).protocol).toBe('https:');
         if (tag === 'a') links += 1;
@@ -314,8 +389,8 @@ describe('email HTML rendering contracts', () => {
     expect(links).toBeGreaterThan(0);
     expect(images).toBeGreaterThan(0);
     const html = output.sponsorComponent;
-    expect(html.split('href="' + sponsor.href + '"')).toHaveLength(3);
-    expect(html).toContain('src="' + sponsor.src + '"');
+    expect(html.split(`href="${sponsor.href}"`)).toHaveLength(3);
+    expect(html).toContain(`src="${sponsor.src}"`);
     expect(html).toContain(sponsor.content);
   });
 });
@@ -335,11 +410,19 @@ describe('edge-case input contracts', () => {
   ];
 
   test.each(invalid)('strict components reject %s input', (_label, value) => {
-    expect(() => body.headlineComponent(value)).toThrow('[innerComponents.headlineComponent]');
-    expect(() => body.sectionComponent(value)).toThrow('[innerComponents.sectionComponent]');
-    expect(() => body.previewTextComponent({ content: value })).toThrow('[innerComponents.previewTextComponent]');
+    expect(() => body.headlineComponent(value)).toThrow(
+      '[innerComponents.headlineComponent]'
+    );
+    expect(() => body.sectionComponent(value)).toThrow(
+      '[innerComponents.sectionComponent]'
+    );
+    expect(() => body.previewTextComponent({ content: value })).toThrow(
+      '[innerComponents.previewTextComponent]'
+    );
     for (const field of ['href', 'src', 'content']) {
-      expect(() => body.sponsorComponent({ ...sponsor, [field]: value })).toThrow('"' + field + '"');
+      expect(() =>
+        body.sponsorComponent({ ...sponsor, [field]: value })
+      ).toThrow(`"${field}"`);
     }
   });
 
@@ -356,7 +439,9 @@ describe('edge-case input contracts', () => {
     expect(() => body.previewTextComponent({})).toThrow('"content"');
     expect(() => body.sponsorComponent({})).toThrow('"href"');
     for (const value of [undefined, null, '']) {
-      expect(() => previewTextWrapperComponent(value)).toThrow('invalid preview text');
+      expect(() => previewTextWrapperComponent(value)).toThrow(
+        'invalid preview text'
+      );
       expect(() => checkingPreviewText(value)).toThrow('previewText');
     }
   });
@@ -371,15 +456,21 @@ describe('edge-case input contracts', () => {
   ])('preserves %s input verbatim', (_label, value) => {
     expect(body.headlineComponent(value)).toBe(value);
     expect(body.sectionComponent(value)).toContain(value);
-    expect(body.previewTextComponent({ content: value })).toContain('>' + value + '</span>');
+    expect(body.previewTextComponent({ content: value })).toContain(
+      `>${value}</span>`
+    );
     expect(body.previewTextWrapperComponent(value)).toContain(value);
-    expect(body.sponsorComponent({ ...sponsor, content: value })).toContain(value);
+    expect(body.sponsorComponent({ ...sponsor, content: value })).toContain(
+      value
+    );
     expectEmailDocument(composeEmail(body.sectionComponent(value)));
   });
 
   test('supports nested sections and long content without losing markup', () => {
     const long = 'Long newsletter paragraph. '.repeat(2000).trim();
-    const nested = body.sectionComponent(body.sectionComponent('<p>' + long + '</p>'));
+    const nested = body.sectionComponent(
+      body.sectionComponent(`<p>${long}</p>`)
+    );
     expect(nested.split(long)).toHaveLength(2);
     expectEmailDocument(composeEmail(nested));
   });
@@ -398,7 +489,7 @@ describe('edge-case input contracts', () => {
 });
 
 describe('published package contracts', () => {
-  let packed;
+  let packed = null;
   beforeAll(() => {
     packed = JSON.parse(
       execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], {
@@ -420,11 +511,13 @@ describe('published package contracts', () => {
     expect(manifest.private).not.toBe(true);
     expect(manifest.version).toMatch(/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/);
     expect(manifest.license).toBe('MIT');
-    expect(require.resolve(staged)).toBe(fs.realpathSync(path.resolve(staged, manifest.main)));
+    expect(require.resolve(staged)).toBe(
+      fs.realpathSync(path.resolve(staged, manifest.main))
+    );
     for (const field of ['main', 'module', 'browser']) {
       expect(typeof manifest[field]).toBe('string');
       const target = path.resolve(staged, manifest[field]);
-      expect(target.startsWith(staged + path.sep)).toBe(true);
+      expect(target.startsWith(`${staged}${path.sep}`)).toBe(true);
       expect(fs.statSync(target).isFile()).toBe(true);
       expect(fs.statSync(target).size).toBeGreaterThan(0);
     }
@@ -435,12 +528,20 @@ describe('published package contracts', () => {
     expect(packed.version).toBe(manifest.version);
     const files = packed.files.map((file) => file.path);
     expect(new Set(files).size).toBe(files.length);
-    for (const file of ['package.json', 'README.md', manifest.main, manifest.module, manifest.browser]) {
+    for (const file of [
+      'package.json',
+      'README.md',
+      manifest.main,
+      manifest.module,
+      manifest.browser,
+    ]) {
       expect(files).toContain(file.replace(/^\.\//, ''));
     }
     for (const file of files) {
       expect(file).not.toMatch(/^(?:src|node_modules|coverage|archive)\//);
-      expect(file).not.toMatch(/(?:^|\/)(?:\.env(?:\..*)?|\.npmrc|\.git)(?:$|\/)/);
+      expect(file).not.toMatch(
+        /(?:^|\/)(?:\.env(?:\..*)?|\.npmrc|\.git)(?:$|\/)/
+      );
       expect(path.isAbsolute(file)).toBe(false);
       expect(file.split('/')).not.toContain('..');
       expect(fs.existsSync(path.join(staged, file))).toBe(true);
@@ -455,7 +556,7 @@ describe('published package contracts', () => {
       if (typeof value === 'string') targets.push(value);
       else if (Array.isArray(value)) value.forEach(collect);
       else if (typeof value === 'object') Object.values(value).forEach(collect);
-      else throw new Error('Invalid package export target: ' + typeof value);
+      else throw new Error(`Invalid package export target: ${typeof value}`);
     }
     // This package currently uses the legacy main/module/browser contract.
     collect(
@@ -465,7 +566,8 @@ describe('published package contracts', () => {
     );
     expect(targets.length).toBeGreaterThan(0);
     for (const target of targets) {
-      if (manifest.exports !== undefined) expect(target.startsWith('./')).toBe(true);
+      if (manifest.exports !== undefined)
+        expect(target.startsWith('./')).toBe(true);
       expect(files.has(target.replace(/^\.\//, ''))).toBe(true);
     }
   });
@@ -479,12 +581,26 @@ describe('published package contracts', () => {
       ...Object.keys(manifest.optionalDependencies || {}),
     ]);
     const imports = [
-      ...Array.from(cjs.matchAll(/\brequire\(\s*["']([^"']+)["']\s*\)/g), (m) => m[1]),
-      ...Array.from(esm.matchAll(/^\s*(?:import|export)\b[^\n]*?\bfrom\s*["']([^"']+)["']/gm), (m) => m[1]),
-      ...Array.from(esm.matchAll(/^\s*import\s*["']([^"']+)["']/gm), (m) => m[1]),
+      ...Array.from(
+        cjs.matchAll(/\brequire\(\s*["']([^"']+)["']\s*\)/g),
+        (m) => m[1]
+      ),
+      ...Array.from(
+        esm.matchAll(
+          /^\s*(?:import|export)\b[^\n]*?\bfrom\s*["']([^"']+)["']/gm
+        ),
+        (m) => m[1]
+      ),
+      ...Array.from(
+        esm.matchAll(/^\s*import\s*["']([^"']+)["']/gm),
+        (m) => m[1]
+      ),
     ];
-    for (const dependency of imports) expect(dependencies.has(dependency)).toBe(true);
-    const map = JSON.parse(fs.readFileSync(path.resolve(staged, manifest.module) + '.map', 'utf8'));
+    for (const dependency of imports)
+      expect(dependencies.has(dependency)).toBe(true);
+    const map = JSON.parse(
+      fs.readFileSync(`${path.resolve(staged, manifest.module)}.map`, 'utf8')
+    );
     expect(map.version).toBe(3);
     expect(map.file).toBe(path.basename(manifest.module));
     expect(map.sources.length).toBeGreaterThan(0);
